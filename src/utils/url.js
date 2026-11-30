@@ -28,6 +28,30 @@ export function isValidUrl(string) {
   }
 }
 
+/**
+ * An absolute URL for a path on the site's own origin, as the browser would
+ * resolve it. For libraries that build URLs with `new URL()`, which throws on
+ * a relative one: the API `url` is relative when a plugin serves the API
+ * from the site's own server (`/my-plugin/api/v1`).
+ *
+ * On the server, or for a URL that is already absolute, the URL as it is.
+ *
+ * @param {string} url
+ * @param {{ href: string }} [location] - Defaults to `window.location`
+ * @returns {string}
+ */
+export function absoluteUrl(url, location = globalThis.window?.location) {
+  if (
+    typeof url !== 'string' ||
+    !url.startsWith('/') ||
+    url.startsWith('//') ||
+    !location
+  )
+    return url
+
+  return new URL(url, location.href).href
+}
+
 const EXTERNAL_LINK_REGEX = /^([a-z][a-z0-9+.-]*:|\/\/)/i
 
 export function isExternalLink(link) {

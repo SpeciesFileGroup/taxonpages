@@ -15,23 +15,7 @@ import {
   prefixedLocales
 } from './src/i18n/locale.js'
 import { resolveI18nConfig } from './src/i18n/config.js'
-
-/**
- * Set the lang attribute on the <html> tag of a rendered page.
- *
- * Done with a rewrite rather than a template placeholder because a project may
- * ship its own index.html, and those already exist without the placeholder.
- *
- * @param {string} html - Full rendered document
- * @param {string} locale
- * @returns {string}
- */
-function setHtmlLang(html, locale) {
-  return html.replace(/<html\b([^>]*)>/i, (match, attrs) => {
-    const withoutLang = attrs.replace(/\slang="[^"]*"/i, '')
-    return `<html${withoutLang} lang="${locale}">`
-  })
-}
+import { renderTemplate } from './src/ssr/utils/renderTemplate.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -230,18 +214,15 @@ export async function createServer({
       // prefix as its history base, so it is given the path without it.
       const { locale, path: routePath } = extractLocale(url, configuration)
 
-      const [appHtml, appState, preloadLinks, tagMeta, statusCode] =
-        await render(routePath, manifest, origin, locale, socketOrigin(req))
-      const html = setHtmlLang(
-        template
-          .replace(`<!--preload-links-->`, preloadLinks)
-          .replace(`<!--app-state-->`, appState)
-          .replace(`<!--head-tags-->`, tagMeta.headTags)
-          .replace(`<!--body-tags-open-->`, tagMeta.bodyTagsOpen)
-          .replace(`<!--body-tags-->`, tagMeta.bodyTags)
-          .replace(makeAppContainer(), makeAppContainer(appHtml)),
-        locale
+      const rendered = await render(
+        routePath,
+        manifest,
+        origin,
+        locale,
+        socketOrigin(req)
       )
+      const statusCode = rendered[4]
+      const html = renderTemplate(template, rendered, locale)
 
       res.status(statusCode).set({ 'Content-Type': 'text/html' }).end(html)
     } catch (e) {
@@ -291,10 +272,6 @@ export function socketOrigin(req) {
   const host = address.includes(':') ? `[${address}]` : address
 
   return `http://${host}:${localPort}`
-}
-
-function makeAppContainer(app = '') {
-  return `<div id="app">${app}</div>`
 }
 
 // Standalone execution: when run directly (not imported by CLI)

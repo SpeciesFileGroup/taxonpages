@@ -4,14 +4,15 @@
  *
  * Plugins that want to extend the Vue app (e.g., register global components,
  * add Vue plugins) return a `vueSetup` path in their descriptor pointing to
- * a file that exports a default function: (app, { router, store }) => void.
+ * a file that exports a default function:
+ * (app, { router, store, i18n }) => void.
  *
  * This virtual module collects those paths at build time and generates
  * import/export code so the browser bundle can call them.
  */
 
 import { existsSync } from 'node:fs'
-import { resolve, dirname } from 'node:path'
+import { resolve } from 'node:path'
 import { discoverAllPackages } from './discoverPackages.js'
 
 const VIRTUAL_ID = 'virtual:taxonpages-plugins'
@@ -20,10 +21,9 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID
 /**
  * @param {object} options
  * @param {string} options.projectRoot
- * @param {string} options.packageRoot
  * @param {string[]} [options.disabled]
  */
-export function pluginInjectionPlugin({ projectRoot, packageRoot, disabled }) {
+export function pluginInjectionPlugin({ projectRoot, disabled }) {
   return {
     name: 'taxonpages:plugin-injection',
 
@@ -40,7 +40,8 @@ export function pluginInjectionPlugin({ projectRoot, packageRoot, disabled }) {
       for (const descriptor of plugins) {
         // NPM plugins: use manifest-declared vueSetup path (already resolved)
         // Local plugins: fall back to vueSetup.js at the plugin root
-        const setupPath = descriptor.vueSetup ||
+        const setupPath =
+          descriptor.vueSetup ||
           (() => {
             const fallback = resolve(descriptor.path, 'vueSetup.js')
             return existsSync(fallback) ? fallback : null

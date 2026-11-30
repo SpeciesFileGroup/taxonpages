@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `renderTemplate()` (`src/ssr/utils/renderTemplate.js`) fills the client's index.html with a server render. The SSR server now uses it instead of its own inline code.
+
+### Fixed
+
+- Dichotomous keys did not open when the API `url` is relative (an API served by a plugin, such as offline mode): "Failed to construct 'URL': Invalid URL". The key is given the URL resolved against the page.
+- A server-rendered page came out corrupted when its content or state had `$&`, `$'`, `` $` `` or `$$` in it (from API data, for example): the template filling read them as replacement patterns. They are now inserted as they are.
+- The taxon page no longer fails for an invalid name whose valid name is missing from the API response; the "invalid name" notice is left out instead.
+
 ## [0.8.7] - 2026-11-19
 
 ### Added
