@@ -79,6 +79,12 @@ export async function packageAdd({ packageRoot, projectRoot, name }) {
     return
   }
 
+  // Plugin: no YAML changes needed
+  if (manifest.type === 'plugin') {
+    console.log(`\nInstalled ${name}. Plugin registered automatically.`)
+    return
+  }
+
   // 6. Panel: extract ID and update taxa_page.yml
   const panelId = extractPanelId(manifest.entryPath)
 
@@ -239,6 +245,10 @@ export function packageAddCore({ packageRoot, projectRoot, name }) {
 
   if (manifest.type === 'module') {
     return { type: 'module', panelId: null, isCommunity, message: `Installed ${name}. Routes registered automatically.` }
+  }
+
+  if (manifest.type === 'plugin') {
+    return { type: 'plugin', panelId: null, isCommunity, message: `Installed ${name}. Plugin registered automatically.` }
   }
 
   const panelId = extractPanelId(manifest.entryPath)

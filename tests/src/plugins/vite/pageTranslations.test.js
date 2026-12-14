@@ -4,6 +4,7 @@ import {
   findTranslations,
   warnOrphanTranslations,
   pageVirtualId,
+  registerPageTranslations,
   pageTranslationsPlugin,
   translatedPagePatterns
 } from '@/plugins/vite/pageTranslations.js'
@@ -99,5 +100,45 @@ describe('page wrapper virtual module', () => {
     const plugin = pageTranslationsPlugin()
 
     expect(() => plugin.load('\0virtual:taxonpages-page/000000000000/nope')).toThrow(/Unknown translated page/)
+  })
+})
+
+// The page is swapped for its wrapper when the routes module imports it, so
+// vue-router never sees a route whose page file was replaced (VUE_ROUTER_B0032).
+describe('page wrapper resolution', () => {
+  const ROUTES = '\0vue-router/auto-routes'
+
+  it('resolves the routes module import of a translated page to its wrapper', () => {
+    const plugin = pageTranslationsPlugin()
+    registerPageTranslations('/r/about.md', { es: '/r/about.es.md' })
+
+    expect(plugin.resolveId('/r/about.md', ROUTES)).toBe(
+      '\0' + pageVirtualId('/r/about.md', { es: '/r/about.es.md' })
+    )
+  })
+
+  it('leaves the import of the page from anywhere else alone', () => {
+    const plugin = pageTranslationsPlugin()
+    const id = pageVirtualId('/r/help.md', { es: '/r/help.es.md' })
+    registerPageTranslations('/r/help.md', { es: '/r/help.es.md' })
+
+    // The wrapper imports the page itself: redirecting that would loop.
+    expect(plugin.resolveId('/r/help.md', '\0' + id)).toBeUndefined()
+    expect(plugin.resolveId('/r/help.md', '/r/main.js')).toBeUndefined()
+  })
+
+  it('stops redirecting a page whose translations were removed', () => {
+    const plugin = pageTranslationsPlugin()
+    registerPageTranslations('/r/grants.md', { es: '/r/grants.es.md' })
+    registerPageTranslations('/r/grants.md', {})
+
+    expect(plugin.resolveId('/r/grants.md', ROUTES)).toBeUndefined()
+  })
+
+  it('matches Windows paths', () => {
+    const plugin = pageTranslationsPlugin()
+    registerPageTranslations('C:\\site\\pages\\a.md', { es: 'C:\\site\\pages\\a.es.md' })
+
+    expect(plugin.resolveId('C:/site/pages/a.md', ROUTES)).toMatch(/^\0virtual:taxonpages-page\//)
   })
 })

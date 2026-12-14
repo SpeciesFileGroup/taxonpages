@@ -31,7 +31,7 @@
       <CommonNames />
     </span>
     <div
-      v-if="!store.taxon.is_valid"
+      v-if="!store.taxon.is_valid && store.taxon.valid_name"
       class="text-sm"
     >
       <Translation

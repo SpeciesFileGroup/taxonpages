@@ -28,7 +28,7 @@ import {
   translatedPagePatterns,
   findTranslations,
   warnOrphanTranslations,
-  pageVirtualId
+  registerPageTranslations
 } from '../../src/plugins/vite/pageTranslations.js'
 import { resolveI18nConfig } from '../../src/i18n/config.js'
 import { faviconInjectionPlugin } from '../../src/plugins/vite/faviconInjection.js'
@@ -41,8 +41,17 @@ import { faviconInjectionPlugin } from '../../src/plugins/vite/faviconInjection.
  * @param {string} options.packageRoot - Absolute path to the taxonpages package
  * @param {string} options.projectRoot - Absolute path to the user's project (CWD)
  * @param {boolean} [options.ssr] - Whether this config is for an SSR build/server
+ * @param {'serve'|'build'} [options.command] - Whether the config runs a server
+ *   (dev, dev:ssr, preview) or produces a build. Passed to plugins' vite() hook,
+ *   so a plugin can tell a static build (`command: 'build'`, `ssr: false`),
+ *   whose output runs without a TaxonPages server, from everything else.
  */
-export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
+export async function getViteConfig({
+  packageRoot,
+  projectRoot,
+  ssr = false,
+  command = 'serve'
+}) {
   const configuration = loadConfiguration(projectRoot)
 
   writeTailwindSources(packageRoot, projectRoot, {
@@ -65,7 +74,10 @@ export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
       // about.es.md is a variant of about.md, not a route of its own
       ...translatedPagePatterns(translatableLocales)
     ],
-    extensions: ['.vue', '.md']
+    extensions: ['.vue', '.md'],
+    // vue-router's current default, set explicitly so the next major's switch
+    // to `true` cannot break links that differ in case (/About -> /about).
+    caseSensitive: false
   }
 
   warnOrphanTranslations(resolve(projectRoot, 'pages'), translatableLocales)
@@ -118,7 +130,7 @@ export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
     optimizeDeps: {
       include: [
         'leaflet',
-        'leaflet.markercluster/dist/leaflet.markercluster',
+        'leaflet.markercluster',
         '@geoman-io/leaflet-geoman-free'
       ]
     },
@@ -205,17 +217,16 @@ export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
             route.addAlias('/home')
           }
 
-          // Swap any page that has locale variants for a wrapper holding all of
-          // them. Pages without variants — every page on a single-locale site —
-          // keep their component untouched.
+          // Serve any page that has locale variants through a wrapper holding
+          // all of them (see pageTranslations.js). Pages without variants —
+          // every page on a single-locale site — are served as they are.
           if (translatableLocales.length === 0) return
 
-          for (const [name, file] of route.components) {
-            const translations = findTranslations(file, translatableLocales)
-
-            if (Object.keys(translations).length === 0) continue
-
-            route.components.set(name, pageVirtualId(file, translations))
+          for (const file of route.components.values()) {
+            registerPageTranslations(
+              file,
+              findTranslations(file, translatableLocales)
+            )
           }
         }
       }),
@@ -237,7 +248,7 @@ export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
     if (typeof plugin.vite !== 'function') continue
 
     try {
-      const additions = plugin.vite(config)
+      const additions = plugin.vite(config, { ssr, command })
       if (!additions || typeof additions !== 'object') continue
 
       Object.assign(config, mergeConfig(config, additions))

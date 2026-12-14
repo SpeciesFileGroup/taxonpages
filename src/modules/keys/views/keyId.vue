@@ -50,12 +50,14 @@ import { ref } from 'vue'
 import { VuePinpoint } from '@sfgrp/pinpoint'
 import '@sfgrp/pinpoint/dist/pinpoint.css'
 import MetadataModal from '../components/MetadataModal.vue'
+import { absoluteUrl } from '@/utils/url.js'
 
 const route = useRoute()
 
 const options = ref({
   leadId: route.params.id,
-  baseUrl: __APP_ENV__.url,
+  // Pinpoint builds its requests with new URL(), which needs an origin.
+  baseUrl: absoluteUrl(__APP_ENV__.url),
   projectToken: __APP_ENV__.project_token
 })
 

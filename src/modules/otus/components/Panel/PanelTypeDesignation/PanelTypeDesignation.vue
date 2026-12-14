@@ -6,6 +6,8 @@
     </VCardHeader>
     <VCardContent class="text-sm">
       <p>
+        <span v-html="typeDesignation.object_taxon_name" />
+        {{ typeDesignation.subject_status }}
         <RouterLink
           v-if="typeDesignation.valid_subject_otu_id"
           :to="{
@@ -18,8 +20,6 @@
           v-else
           v-html="typeDesignation.subject_taxon_name"
         />
-        {{ typeDesignation.subject_status }}
-        <span v-html="typeDesignation.object_taxon_name" />
       </p>
     </VCardContent>
   </VCard>
@@ -29,13 +29,6 @@
 import { computed } from 'vue'
 import { useOtuStore } from '@/modules/otus/store/store'
 import PanelDropdown from '../PanelDropdown.vue'
-
-const props = defineProps({
-  taxonId: {
-    type: [String, Number],
-    required: true
-  }
-})
 
 const store = useOtuStore()
 

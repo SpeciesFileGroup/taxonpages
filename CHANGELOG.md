@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-14
+
+### Added
+
+- `renderTemplate()` (`src/ssr/utils/renderTemplate.js`) fills the client's index.html with a server render. The SSR server now uses it instead of its own inline code.
+- The setup wizard's Packages section has a **Browse** tab that lists installable packages from package registries. Installing by npm name is still available in the Installed tab.
+  - A registry is a JSON file listing packages published on npm. The official one lists the packages maintained by the SpeciesFileGroup.
+  - Packages that need a different TaxonPages version are shown disabled, with the version they require.
+  - Packages from a registry other than the official one ask for confirmation before installing.
+  - Search, and filters by type, registry and static hosting.
+- Sites can use their own registries next to the official one, under `packages.registries` in `config/packages.yml`. The list is complete: leaving the official registry out removes it.
+- `config/packages.yml` holds the whole `packages` block (`registries` and `disabled`). A template is available at `templates/config/packages.yml.example`.
+- Packages can declare `"runtime": "server"` in their `taxonpages` manifest field when they need a TaxonPages server and do not work in a static build such as GitHub Pages. The wizard marks them **Requires server** and asks for confirmation before installing them.
+- The `vite()` plugin hook receives `{ ssr, command }` as a second argument, so a plugin can tell a static build (`command: 'build'`, `ssr: false`) from the rest and warn or stop the build.
+- The wizard lists installed plugins next to panels and modules.
+
+### Changed
+
+- `semver` is a direct dependency.
+- Updated dependencies
+
+### Fixed
+
+- Dichotomous keys did not open when the API `url` is relative (an API served by a plugin, such as offline mode): "Failed to construct 'URL': Invalid URL". The key is given the URL resolved against the page.
+- A server-rendered page came out corrupted when its content or state had `$&`, `$'`, `` $` `` or `$$` in it (from API data, for example): the template filling read them as replacement patterns. They are now inserted as they are.
+- The taxon page no longer fails for an invalid name whose valid name is missing from the API response; the "invalid name" notice is left out instead.
+- Installing a plugin with `taxonpages package add` or from the setup wizard failed after installing it ("Could not extract panel ID"): plugins were handled as panels.
+
 ## [0.8.7] - 2026-11-19
 
 ### Added

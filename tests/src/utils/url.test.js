@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  absoluteUrl,
   stripBase,
   isExternalLink,
   resolveAssetUrl,
@@ -56,5 +57,22 @@ describe('sanitizeAndLinkifyHtml', () => {
     expect(sanitizeAndLinkifyHtml('See https://x.org/a?b=1&c=2.')).toBe(
       'See <a href="https://x.org/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer" class="text-secondary">https://x.org/a?b=1&c=2</a>.'
     )
+  })
+})
+
+describe('absoluteUrl', () => {
+  const location = { href: 'https://site.example.org/otus/1/overview' }
+
+  it('resolves a path against the page', () => {
+    expect(absoluteUrl('/offline/api/v1', location)).toBe('https://site.example.org/offline/api/v1')
+  })
+
+  it('leaves absolute URLs as they are', () => {
+    expect(absoluteUrl('https://sfg.taxonworks.org/api/v1', location)).toBe('https://sfg.taxonworks.org/api/v1')
+    expect(absoluteUrl('//cdn.example.org/x', location)).toBe('//cdn.example.org/x')
+  })
+
+  it('leaves the URL as it is with no page (on the server)', () => {
+    expect(absoluteUrl('/offline/api/v1', undefined)).toBe('/offline/api/v1')
   })
 })

@@ -8,7 +8,8 @@ export async function runBuild({ packageRoot, projectRoot, mode }) {
   const config = await getViteConfig({
     packageRoot,
     projectRoot,
-    ssr: mode === 'ssr'
+    ssr: mode === 'ssr',
+    command: 'build'
   })
 
   if (mode === 'spa') {

@@ -671,12 +671,35 @@ All hooks are optional. A plugin only needs to implement the hooks it uses.
 
 | Hook       | When it runs                           | Receives                      | Returns                     |
 | ---------- | -------------------------------------- | ----------------------------- | --------------------------- |
-| `vite()`   | During Vite config resolution          | Core Vite config object       | Config object to deep-merge |
+| `vite()`   | During Vite config resolution          | Core Vite config object, `{ ssr, command }` | Config object to deep-merge |
 | `server()` | After API routes, before SSR catch-all | Express app, `{ isProd }`     | Nothing                     |
 | `cli()`    | Before `program.parse()` in the CLI    | Commander.js program instance | Nothing                     |
 | `setupServer()` | When `taxonpages setup` starts    | Express router, `{ projectRoot, packageRoot }` | Nothing  |
 
 The `vite()` hook merges returned config additively. Protected keys (`root`, `base`, `resolve.alias`) cannot be overridden by plugins.
+
+Its second argument tells the plugin what the config is for: `command` is `'serve'` for `dev`, `dev:ssr` and `preview`, and `'build'` for `build` and `build:ssr`; `ssr` is `true` for `dev:ssr` and `build:ssr`. A **static build** (`command === 'build' && !ssr`) runs without a TaxonPages server, so a plugin that depends on `server()` can react to it: warn that a feature will be missing, or stop the build when the result would not work. An error thrown by `vite()` itself is logged and ignored; to stop the build, throw from a hook of a Vite plugin it returns, such as `config`:
+
+```javascript
+vite(config, { ssr, command }) {
+  const staticBuild = command === 'build' && !ssr
+
+  return {
+    plugins: [
+      {
+        name: 'my-plugin',
+        config() {
+          if (staticBuild) {
+            throw new Error('[my-plugin] needs a TaxonPages server; use build:ssr and serve.')
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+Declare such a package with `"runtime": "server"` in its [`taxonpages` manifest field](#the-taxonpages-manifest-field) so users see it before installing.
 
 ### Plugin settings in the setup wizard
 
@@ -872,6 +895,7 @@ The `taxonpages` field in `package.json` is required. It tells TaxonPages what t
 | `type`        | `"panel"`, `"module"`, or `"plugin"` | Yes      | Declares the package type.                                                                                                                          |
 | `entry`       | `string`                             | No       | Relative path to the entry file. Defaults to `./src/main.js` for panels, `./src/router/index.js` for modules, `./src/plugin.js` for plugins.        |
 | `setupSchema` | `string`                             | No       | Relative path to the setup schema file. Defaults to `./setup.schema.json`. See [Panel bind configuration schema](#panel-bind-configuration-schema). |
+| `runtime`     | `"server"`                           | No       | Set it when the package needs a TaxonPages server (`taxonpages serve` or `dev:ssr`) and does not work in a static build such as GitHub Pages. The setup wizard shows such packages with a "Requires server" badge. Leave it out for packages that work everywhere. |
 
 > **Security:** TaxonPages only loads packages declared as direct dependencies in the project's root `package.json` (`dependencies`, `devDependencies`, or `optionalDependencies`). Transitive dependencies are ignored even if they declare a `taxonpages` manifest. This prevents a compromised transitive dependency from registering itself as a plugin. If a transitive dependency declares the manifest, a warning is logged so you can investigate.
 
