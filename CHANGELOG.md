@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-14
+
 ### Added
 
 - `renderTemplate()` (`src/ssr/utils/renderTemplate.js`) fills the client's index.html with a server render. The SSR server now uses it instead of its own inline code.
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `semver` is a direct dependency.
+- Updated dependencies
 
 ### Fixed
 
