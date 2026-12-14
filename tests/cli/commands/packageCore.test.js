@@ -53,6 +53,21 @@ describe('packageAddCore', () => {
     expect(result).toMatchObject({ type: 'module', panelId: null, isCommunity: false })
   })
 
+  it('installs a plugin without looking for a panel id', () => {
+    const PLUGIN = '@sfgrp/taxonpages-plugin-x'
+    const root = createProject({ 'package.json': {}, 'node_modules/.keep': '' })
+    execFileSync.mockImplementation(() =>
+      writeFiles(root, {
+        [`node_modules/${PLUGIN}/package.json`]: npmPackage(PLUGIN, { type: 'plugin', entry: './plugin.js' }),
+        [`node_modules/${PLUGIN}/plugin.js`]: 'export default function plugin() {}\n'
+      })
+    )
+
+    const result = packageAddCore({ packageRoot: root, projectRoot: root, name: PLUGIN })
+
+    expect(result).toMatchObject({ type: 'plugin', panelId: null, isCommunity: false })
+  })
+
   it('uninstalls a package that turns out not to be a TaxonPages package', () => {
     const root = createProject({ 'package.json': {}, 'node_modules/.keep': '' })
     execFileSync.mockImplementation((cmd, args) => {

@@ -347,6 +347,9 @@ function tryReadDescriptor(pkgDir, pkgName) {
     entry: entryPath,
     source: 'npm',
     version: pkgJson.version || '0.0.0',
+    // 'server': needs a TaxonPages server (serve / dev:ssr) and does not work
+    // in a static build. Declared by the package; static when absent.
+    runtime: manifest.runtime === 'server' ? 'server' : 'static',
     configSchema,
     vueSetup
   }

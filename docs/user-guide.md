@@ -244,9 +244,34 @@ meta:
 </route>
 ```
 
-## Installing panels and modules from NPM
+## Installing panels, modules and plugins from NPM
 
-In addition to local `panels/` and `modules/` folders, TaxonPages can discover panels and modules installed as NPM packages. This allows the community to publish and share reusable extensions.
+In addition to local `panels/`, `modules/` and `plugins/` folders, TaxonPages can discover panels, modules and plugins installed as NPM packages. This allows the community to publish and share reusable extensions.
+
+### Browsing packages
+
+The setup wizard (`taxonpages setup`) lists installable packages under **Packages → Browse**. The list comes from package registries: JSON files that describe packages published on npm. By default the wizard reads the official registry, which lists the packages maintained by the SpeciesFileGroup.
+
+Packages that need a different TaxonPages version are shown disabled, with the version they require. Packages from a registry other than the official one ask for confirmation before installing.
+
+Some packages need a TaxonPages server (`taxonpages build:ssr` and `taxonpages serve`) and do not work when the site is published as static files, for example on GitHub Pages. The wizard marks them **Requires server**, and the **Works on static hosting** filter hides them.
+
+#### Adding registries
+
+An institution can publish its own registry and use it next to the official one. List it under `packages.registries` in `config/packages.yml`; the wizard does not edit this list:
+
+```yaml
+packages:
+  registries:
+    - https://speciesfilegroup.org/taxonpages-extensions/registry.json
+    - https://example.org/taxonpages/registry.json
+```
+
+- When `registries` is set, it is the complete list: leaving the official registry out removes it. Without the key, only the official registry is used.
+- Registries are read in order. If two of them list the same package, the first one wins.
+- Registry URLs must use HTTPS (plain HTTP is accepted only for `localhost`).
+
+A registry only suggests packages; installing still runs `npm install`, so add only registries you trust. The registry format and a script to build one are described in the [taxonpages-extensions README](https://github.com/SpeciesFileGroup/taxonpages-extensions#package-registry).
 
 ### Installing an NPM panel
 
@@ -356,13 +381,15 @@ This checks the npm registry for a newer version of `@sfgrp/taxonpages` and inst
 
 ### Disabling a package
 
-Add the package name to a `disabled` list in any `config/*.yml` file:
+To keep a package installed but stop TaxonPages from loading it, add its name to the `disabled` list in `config/packages.yml`:
 
 ```yaml
 packages:
   disabled:
     - '@vendor/taxonpages-panel-inaturalist'
 ```
+
+Keep the whole `packages` block in `config/packages.yml`. Configuration files are merged by top-level key, so a `packages` block in another `config/*.yml` file replaces this one instead of being combined with it. A starting file is available at `templates/config/packages.yml.example`.
 
 ## Global components reference
 

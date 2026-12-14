@@ -358,7 +358,7 @@ export default {
       installed: {
         label: 'Package Manager',
         description:
-          'Install, update, and manage TaxonPages modules and panels',
+          'Browse, install, and update TaxonPages panels, modules, and plugins',
         editor: 'packages'
       }
     }

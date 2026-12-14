@@ -1,0 +1,17 @@
+# Packages configuration
+#
+# Keep the whole `packages` block in this file. Configuration files are merged
+# by top-level key, so a `packages` block in another config/*.yml file would
+# replace this one instead of being combined with it.
+
+packages:
+  # Registries listing the packages shown in the setup wizard's Browse tab,
+  # read in order. This is the complete list: without this key only the
+  # official registry is used, and leaving the official one out removes it.
+  registries:
+    - https://speciesfilegroup.org/taxonpages-extensions/registry.json
+  #  - https://example.org/taxonpages/registry.json
+
+  # NPM packages that stay installed but are not loaded by TaxonPages.
+  disabled: []
+  #  - '@vendor/taxonpages-panel-inaturalist'

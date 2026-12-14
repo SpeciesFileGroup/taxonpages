@@ -41,8 +41,12 @@ import { faviconInjectionPlugin } from '../../src/plugins/vite/faviconInjection.
  * @param {string} options.packageRoot - Absolute path to the taxonpages package
  * @param {string} options.projectRoot - Absolute path to the user's project (CWD)
  * @param {boolean} [options.ssr] - Whether this config is for an SSR build/server
+ * @param {'serve'|'build'} [options.command] - Whether the config runs a server
+ *   (dev, dev:ssr, preview) or produces a build. Passed to plugins' vite() hook,
+ *   so a plugin can tell a static build (`command: 'build'`, `ssr: false`),
+ *   whose output runs without a TaxonPages server, from everything else.
  */
-export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
+export async function getViteConfig({ packageRoot, projectRoot, ssr = false, command = 'serve' }) {
   const configuration = loadConfiguration(projectRoot)
 
   writeTailwindSources(packageRoot, projectRoot, {
@@ -237,7 +241,7 @@ export async function getViteConfig({ packageRoot, projectRoot, ssr = false }) {
     if (typeof plugin.vite !== 'function') continue
 
     try {
-      const additions = plugin.vite(config)
+      const additions = plugin.vite(config, { ssr, command })
       if (!additions || typeof additions !== 'object') continue
 
       Object.assign(config, mergeConfig(config, additions))

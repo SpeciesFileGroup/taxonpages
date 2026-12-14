@@ -1,17 +1,24 @@
 import { Router, json } from 'express'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { loadConfiguration } from '../../../src/utils/loadConfiguration.js'
 import {
   discoverNpmPackages,
-  discoverLocalPanels,
-  discoverLocalModules,
-  resolveConflicts
+  discoverAllPackages
 } from '../../../src/plugins/vite/discoverPackages.js'
 import { checkPackageUpdates } from '../../commands/packageOutdated.js'
 import { packageAddCore } from '../../commands/packageAdd.js'
 import { packageRemoveCore } from '../../commands/packageRemove.js'
 import { packageUpdateCore } from '../../commands/packageUpdate.js'
+import {
+  VALID_PKG_NAME,
+  getRegistryUrls,
+  fetchRegistry,
+  loadRegistries,
+  annotatePackages
+} from '../../utils/packageRegistries.js'
 
-const VALID_PKG_NAME = /^(@[\w.-]+\/)?[\w.-]+$/
+const REGISTRY_CACHE_TTL = 5 * 60 * 1000
 
 /**
  * Create package API routes.
@@ -20,31 +27,81 @@ const VALID_PKG_NAME = /^(@[\w.-]+\/)?[\w.-]+$/
  * @param {string} projectRoot
  * @param {object} [hooks]
  * @param {() => void} [hooks.onPackagesChanged] - Called after install/uninstall/update
+ * @param {object} [options]
+ * @param {(url: string) => Promise<object>} [options.fetchRegistry] - Fetches one registry
  * @returns {Router}
  */
-export function createPackageRoutes(packageRoot, projectRoot, hooks = {}) {
+export function createPackageRoutes(packageRoot, projectRoot, hooks = {}, options = {}) {
   const router = Router()
   router.use(json())
 
+  const loadOne = options.fetchRegistry || fetchRegistry
+  const registryCache = new Map()
+
+  /** Fetch a registry, reusing a recent result unless `refresh` is set. */
+  function cachedRegistry(url, refresh) {
+    const cached = registryCache.get(url)
+
+    if (!refresh && cached && Date.now() - cached.at < REGISTRY_CACHE_TTL) {
+      return cached.promise
+    }
+
+    const promise = loadOne(url)
+    registryCache.set(url, { at: Date.now(), promise })
+    // A failure is not cached, so the next request retries
+    promise.catch(() => registryCache.delete(url))
+
+    return promise
+  }
+
+  function frameworkVersion() {
+    try {
+      return JSON.parse(readFileSync(resolve(packageRoot, 'package.json'), 'utf-8')).version
+    } catch {
+      return null
+    }
+  }
+
   /**
    * GET /api/packages
-   * Returns all discovered panels and modules.
+   * Returns all discovered panels, modules and plugins.
    */
   router.get('/', (req, res) => {
     const configuration = loadConfiguration(projectRoot)
     const disabled = configuration.packages?.disabled || []
 
-    const npmPackages = discoverNpmPackages(projectRoot, { disabled })
-    const npmPanels = npmPackages.filter((p) => p.type === 'panel')
-    const npmModules = npmPackages.filter((p) => p.type === 'module')
+    const { panels, modules, plugins } = discoverAllPackages(projectRoot, { disabled })
 
-    const localPanels = discoverLocalPanels(projectRoot)
-    const localModules = discoverLocalModules(projectRoot)
+    res.json({ panels, modules, plugins })
+  })
 
-    const panels = resolveConflicts(localPanels, npmPanels)
-    const modules = resolveConflicts(localModules, npmModules)
+  /**
+   * GET /api/packages/hub[?refresh=1]
+   * Packages listed by the site's registries, with install state and
+   * compatibility with the installed TaxonPages version.
+   */
+  router.get('/hub', async (req, res) => {
+    const configuration = loadConfiguration(projectRoot)
+    const disabled = configuration.packages?.disabled || []
+    const refresh = req.query.refresh === '1'
 
-    res.json({ panels, modules })
+    const { registries, packages } = await loadRegistries(
+      getRegistryUrls(configuration),
+      { load: (url) => cachedRegistry(url, refresh) }
+    )
+
+    const installed = new Map(
+      discoverNpmPackages(projectRoot).map((pkg) => [pkg.name, pkg.version])
+    )
+
+    res.json({
+      registries,
+      packages: annotatePackages(packages, {
+        installed,
+        disabled,
+        frameworkVersion: frameworkVersion()
+      })
+    })
   })
 
   /**

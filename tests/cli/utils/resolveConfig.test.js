@@ -55,6 +55,27 @@ describe('getViteConfig', () => {
     expect(config.define.__GREEDY__).toBe(true)
   })
 
+  it('tells plugins whether the config is for a static build', async () => {
+    const pkg = packageRoot()
+    const project = createProject({
+      'package.json': {},
+      'plugins/probe/plugin.js': `export default () => ({
+        name: 'probe',
+        vite: (config, context) => ({ define: { __CONTEXT__: context } })
+      })`
+    })
+
+    const dev = await getViteConfig({ packageRoot: pkg, projectRoot: project })
+    clearPluginCache()
+    const staticBuild = await getViteConfig({ packageRoot: pkg, projectRoot: project, command: 'build' })
+    clearPluginCache()
+    const ssrBuild = await getViteConfig({ packageRoot: pkg, projectRoot: project, command: 'build', ssr: true })
+
+    expect(dev.define.__CONTEXT__).toEqual({ ssr: false, command: 'serve' })
+    expect(staticBuild.define.__CONTEXT__).toEqual({ ssr: false, command: 'build' })
+    expect(ssrBuild.define.__CONTEXT__).toEqual({ ssr: true, command: 'build' })
+  })
+
   it('uses the project index.html as root when it ships one', async () => {
     const project = createProject({ 'package.json': {}, 'index.html': '<html></html>' })
 
