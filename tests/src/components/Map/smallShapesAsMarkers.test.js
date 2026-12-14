@@ -1,13 +1,8 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import L from 'leaflet'
+import { MarkerClusterGroup } from 'leaflet.markercluster'
 import { createSmallShapeMarkers } from '@/components/Map/utils/smallShapesAsMarkers.js'
-
-// The plugin extends the global L, as it does in the app.
-beforeAll(async () => {
-  globalThis.L = L
-  await import('leaflet.markercluster')
-})
 
 // A 1x1 degree square near the equator is ~0.71px wide at zoom 0, so against
 // an 8px icon it is collapsed up to zoom 3 and drawn as a shape from zoom 4.
@@ -334,7 +329,7 @@ describe('createSmallShapeMarkers', () => {
 
   describe('with a marker cluster group', () => {
     it('keeps the markers out of the cluster, which still clusters the points', () => {
-      const cluster = L.markerClusterGroup({ maxClusterRadius: 80 })
+      const cluster = new MarkerClusterGroup({ maxClusterRadius: 80 })
       const { smallShapeMarkers } = setup({ group: cluster, zoom: 2 })
       const polygon = addPolygon(cluster)
       const points = [L.marker([0.5, 0.5]), L.marker([0.6, 0.6])]
@@ -350,12 +345,15 @@ describe('createSmallShapeMarkers', () => {
 
       expect(marker).toBeDefined()
       expect(cluster.hasLayer(marker)).toBe(false)
-      expect(points[0].__parent).toBe(points[1].__parent)
-      expect(points[0].__parent.getChildCount()).toBe(2)
+      const parent = cluster.getParent(points[0])
+
+      expect(parent).not.toBeNull()
+      expect(cluster.getParent(points[1])).toBe(parent)
+      expect(parent.getChildCount()).toBe(2)
     })
 
     it('hides and restores a shape held by the cluster group', () => {
-      const cluster = L.markerClusterGroup()
+      const cluster = new MarkerClusterGroup()
       const { smallShapeMarkers } = setup({ group: cluster, zoom: 2 })
       const polygon = addPolygon(cluster)
 

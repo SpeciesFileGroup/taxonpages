@@ -13,14 +13,16 @@ import L from 'leaflet'
 import iconRetina from 'leaflet/dist/images/marker-icon-2x.png'
 import iconUrl from 'leaflet/dist/images/marker-icon.png'
 import shadowUrl from 'leaflet/dist/images/marker-shadow.png'
-import geojsonDefaultOptions, { makeFeatureMarker } from './utils/geojsonOptions'
+import geojsonDefaultOptions, {
+  makeFeatureMarker
+} from './utils/geojsonOptions'
 import { createSmallShapeMarkers } from './utils/smallShapesAsMarkers'
 
 import '@geoman-io/leaflet-geoman-free'
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css'
-import 'leaflet.markercluster/dist/leaflet.markercluster'
-import 'leaflet.markercluster/dist/MarkerCluster.css'
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css'
+
+import { MarkerClusterGroup } from 'leaflet.markercluster'
 
 delete L.Icon.Default.prototype._getIconUrl
 
@@ -217,7 +219,7 @@ onMounted(() => {
 
   drawnItems = new L.FeatureGroup()
   geoJSONGroup = props.cluster
-    ? new L.markerClusterGroup(makeClusterOptions())
+    ? new MarkerClusterGroup(makeClusterOptions())
     : new L.FeatureGroup()
 
   mapObject = L.map(leafletMap.value, options)

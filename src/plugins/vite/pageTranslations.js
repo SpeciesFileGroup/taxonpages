@@ -26,6 +26,7 @@ import { toForwardSlash } from '../../utils/paths.js'
 
 const VIRTUAL_PREFIX = 'virtual:taxonpages-page/'
 const RESOLVED_PREFIX = '\0' + VIRTUAL_PREFIX
+const ROUTES_MODULE_ID = '\0vue-router/auto-routes'
 
 // Extensions the route scanner accepts, and so the extensions a translation may
 // use. A page's translation need not match its extension: home.vue is perfectly
@@ -139,9 +140,16 @@ export function warnOrphanTranslations(pagesDir, locales) {
 export function pageTranslationsPlugin() {
   return {
     name: 'taxonpages:page-translations',
+    enforce: 'pre',
 
-    resolveId(id) {
+    resolveId(id, importer) {
       if (id.startsWith(VIRTUAL_PREFIX)) return '\0' + id
+
+      if (importer === ROUTES_MODULE_ID) {
+        const virtualId = wrapperByPage.get(toForwardSlash(id))
+
+        if (virtualId) return '\0' + virtualId
+      }
     },
 
     load(id) {
@@ -162,7 +170,9 @@ export function pageTranslationsPlugin() {
       const imports = entries
         .map(([locale, path], i) => `import __t${i} from '${path}'`)
         .join('\n')
-      const map = entries.map(([locale], i) => `'${locale}': __t${i}`).join(', ')
+      const map = entries
+        .map(([locale], i) => `'${locale}': __t${i}`)
+        .join(', ')
 
       // Attrs and slots are forwarded so the wrapper is transparent to the
       // markdown layout and to any props a .vue page declares.
@@ -200,6 +210,30 @@ export default defineComponent({
  * @type {Map<string, {file: string, translations: Record<string, string>}>}
  */
 const pages = new Map()
+
+/**
+ * Virtual id of the wrapper for each translated page, by the page's path.
+ *
+ * @type {Map<string, string>}
+ */
+const wrapperByPage = new Map()
+
+/**
+ * Record whether a page is served through a wrapper: when it has translations,
+ * the routes module's import of it resolves to the wrapper; when it has none
+ * (any more), to the page itself.
+ *
+ * @param {string} file - Absolute path of the default-locale page
+ * @param {Record<string, string>} translations
+ */
+export function registerPageTranslations(file, translations) {
+  if (Object.keys(translations).length === 0) {
+    wrapperByPage.delete(toForwardSlash(file))
+    return
+  }
+
+  wrapperByPage.set(toForwardSlash(file), pageVirtualId(file, translations))
+}
 
 /**
  * The virtual module id for a page and its translations.
